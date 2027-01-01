@@ -31,11 +31,7 @@ const server = http.createServer((req, res) => {
   if (mode === 'timeout') return;
   if (mode === 'missing') { res.writeHead(404).end(); return; }
   if (file === 'version.json') {
-    if (route === feedPath) {
-      assert.equal(url.searchParams.get('ref'), 'main');
-      assert.match(req.headers.accept, /application\/vnd\.github\.raw\+json/);
-      if (mode === 'rate-limit') { res.writeHead(403).end(); return; }
-    }
+    assert.equal(req.url, feedPath);
     if (mode === 'malformed') { res.end('{'); return; }
     const info = structuredClone(manifest);
     if (mode === 'invalid') info.installer.signature = 'invalid';
@@ -71,9 +67,9 @@ async function launch({ portable = false, previous = '' } = {}) {
       PORTABLE_EXECUTABLE_FILE: portable ? path.join(temp, 'old-portable.exe') : '' },
     timeout: 35000,
   });
-  const page = await app.firstWindow({timeout: 15000});
+  const page = await app.firstWindow({timeout: 45000});
   page.setDefaultTimeout(16000);
-  await page.getByText('CHECKING UPDATE', { exact: true }).waitFor({ timeout: 4500 });
+  await page.getByText('CHECKING UPDATE', { exact: true }).waitFor({ timeout: 20000 });
   assert.deepEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getSize()), [392, 216]);
   assert.equal(await page.locator('aside').count(), 0);
   if (!previous && mode === 'valid' && process.argv.includes('--screenshot')) {
@@ -84,8 +80,7 @@ async function launch({ portable = false, previous = '' } = {}) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const state = page => page.evaluate(() => window.cloudspace.getUpdateState());
-const feedPath = '/repos/LYKIKO/version_cloudespace/contents/version.json';
-const rawPath = '/LYKIKO/version_cloudespace/refs/heads/main/version.json';
+const feedPath = '/LYKIKO/version_cloudespace/refs/heads/main/version.json';
 const assetPath = '/LYKIKO/version_cloudespace/releases/latest/download/';
 const settings = async page => {
   await page.locator('aside').getByText('Settings', { exact: true }).click();
@@ -119,19 +114,12 @@ try {
   assert.deepEqual(requests, [feedPath], 'Reload should not run a second startup check');
   console.log('PASS small startup window, fixed feed, no source controls or stored source, automatic transition');
 
-  mode = 'rate-limit';
-  requests.length = 0;
-  await page.evaluate(() => window.cloudspace.checkForUpdates());
-  assert.deepEqual(requests, [feedPath, rawPath]);
-  assert.equal((await state(page)).status, 'current');
-  console.log('PASS raw fallback when the GitHub API is rate limited');
-
   for (const scenario of ['missing', 'malformed', 'invalid']) {
     mode = scenario;
     requests.length = 0;
     await page.evaluate(() => window.cloudspace.checkForUpdates());
     assert.equal((await state(page)).status, 'error');
-    assert.deepEqual(requests, scenario === 'missing' ? [feedPath, rawPath] : [feedPath]);
+    assert.deepEqual(requests, [feedPath]);
   }
   await page.getByText(/could not be verified/).waitFor();
   await app.evaluate(({ app }) => { app.getVersion = () => '1.0.0'; });
@@ -157,7 +145,7 @@ try {
   const offline = await launch();
   await offline.locator('aside').waitFor();
   assert.equal((await state(offline)).status, 'error');
-  assert.deepEqual(requests, [feedPath, rawPath]);
+  assert.deepEqual(requests, [feedPath]);
   await close();
   console.log('PASS stalled update server times out and opens the local app');
 

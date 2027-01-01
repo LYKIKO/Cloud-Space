@@ -1,7 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { FileItem } from '../types';
-import { formatBytes, rawUrl } from '../lib/api';
+import { formatBytes, rawUrl, videoUrl } from '../lib/api';
+
+function VideoPlayer({ item }: { item: FileItem }) {
+  const [mode, setMode] = useState<'native' | 'convert' | 'failed'>('native');
+  const [loading, setLoading] = useState(true);
+  const fallback = () => { setLoading(true); setMode(mode === 'native' ? 'convert' : 'failed'); };
+  if (mode === 'failed') return <div className="text-center text-white">
+    <p>This video could not be decoded. It may be damaged or unsupported.</p>
+    <button className="mt-4 rounded-lg bg-blue-600 px-4 py-2" onClick={() => window.cloudspace.openExternal(item.fullPath)}>Open in system player</button>
+  </div>;
+  return <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 px-12">
+    <video key={mode} src={mode === 'native' ? rawUrl(item.path) : videoUrl(item.path)}
+      controls autoPlay playsInline preload="auto" className="w-full min-h-0 flex-1 rounded-lg bg-black object-contain"
+      onError={fallback} onLoadedMetadata={e => { if (!e.currentTarget.videoWidth) fallback(); }}
+      onLoadedData={() => setLoading(false)} />
+    {loading && <p className="pointer-events-none absolute text-sm text-white">{mode === 'native' ? 'Loading video…' : 'Preparing compatible video…'}</p>}
+    {mode === 'native' ? <button className="text-xs text-white/80 hover:text-white" onClick={fallback}>Playback issues? Use compatibility mode</button>
+      : <p className="text-xs text-white/80">Compatibility mode · Streaming locally</p>}
+  </div>;
+}
 
 interface Props {
   item: FileItem;
@@ -53,7 +72,7 @@ export const PreviewModal: React.FC<Props> = ({ item, onClose, onPrev, onNext })
         </div>
       </div>
 
-      <div className="flex-1 relative flex items-center justify-center p-6 overflow-auto">
+      <div className="flex-1 min-h-0 relative flex items-center justify-center p-6 overflow-auto [&>button]:z-10">
         <button onClick={onPrev} className="absolute left-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"><ChevronLeft className="w-5 h-5" /></button>
         <button onClick={onNext} className="absolute right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"><ChevronRight className="w-5 h-5" /></button>
 
@@ -61,7 +80,7 @@ export const PreviewModal: React.FC<Props> = ({ item, onClose, onPrev, onNext })
           <img src={rawUrl(item.path)} alt={item.name} style={{ transform: `scale(${zoom})` }} className="max-h-full max-w-full rounded-lg transition-transform" />
         )}
         {item.category === 'video' && (
-          <video src={rawUrl(item.path)} controls className="max-h-full max-w-full rounded-lg" />
+          <VideoPlayer key={item.path} item={item} />
         )}
         {item.category === 'audio' && (
           <div className="bg-white/10 p-8 rounded-2xl w-full max-w-md text-center text-white">

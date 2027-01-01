@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { UpdateState } from '../shared/updates';
 
 contextBridge.exposeInMainWorld('cloudspace', {
+  share: (action: string, id?: string) => ipcRenderer.invoke('share', action, id),
   startApp: () => ipcRenderer.invoke('app:start'),
   getUpdateState: () => ipcRenderer.invoke('updates:state'),
   setBackgroundUpdates: (enabled: boolean) => ipcRenderer.invoke('updates:background', enabled),

@@ -16,6 +16,7 @@ export interface AppConfig {
   launchOnStartup: boolean;
   trashRetentionDays: number;
   autoUpdate: boolean;
+  discoverable?: boolean;
   lastUpdateCheck?: string;
 }
 

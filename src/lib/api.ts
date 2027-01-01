@@ -10,6 +10,10 @@ export function rawUrl(relPath: string, download = false) {
   return `${BASE_URL}/api/raw?path=${encodeURIComponent(relPath)}&token=${encodeURIComponent(TOKEN)}${download ? '&download=1' : ''}`;
 }
 
+export function videoUrl(relPath: string) {
+  return rawUrl(relPath).replace('/api/raw?', '/api/video?');
+}
+
 export function thumbUrl(relPath: string) {
   return `${BASE_URL}/api/thumbnail?path=${encodeURIComponent(relPath)}&token=${encodeURIComponent(TOKEN)}`;
 }

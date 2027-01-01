@@ -6,6 +6,7 @@ import { TitleBar } from './components/TitleBar';
 import { SetupWizard } from './components/SetupWizard';
 import { RecoveryScreen } from './components/RecoveryScreen';
 import { Sidebar } from './components/Sidebar';
+import { SharePage } from './components/SharePage';
 import { SettingsPage } from './components/SettingsPage';
 import type { UpdateState } from '../shared/updates';
 
@@ -63,7 +64,7 @@ export default function App() {
     const failed = (err: unknown) => {
       if (active) notify(err instanceof Error ? err.message : 'Could not refresh storage.');
     };
-    if (view !== 'settings') {
+    if (view !== 'settings' && view !== 'share') {
       api.list(view, currentPath, search)
         .then(({ items }) => { if (active) setListing({ scope, items }); })
         .catch(failed);
@@ -132,7 +133,7 @@ export default function App() {
       <TitleBar
         searchRef={searchInput}
         search={search}
-        onSearchChange={(v) => { setSearch(v); if (view === 'settings') setView('all'); }}
+        onSearchChange={(v) => { setSearch(v); if (view === 'settings' || view === 'share') setView('all'); }}
         onToggleSidebar={() => {
           if (!config) return;
           const next = config.sidebarState === 'expanded' ? 'collapsed' : config.sidebarState === 'collapsed' ? 'hidden' : 'expanded';
@@ -185,7 +186,8 @@ export default function App() {
           >
             <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(e) => e.target.files && handleUploadFiles(e.target.files)} />
 
-            {view === 'settings' ? (
+            <SharePage visible={view === 'share'} open={() => setView('share')} />
+            {view === 'share' ? null : view === 'settings' ? (
               <SettingsPage config={config} storage={storage} version={version} updates={updates}
                 uploading={uploads.length > 0} onUpdateConfig={updateConfig} onRefreshStorage={refresh} />
             ) : (

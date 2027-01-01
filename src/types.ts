@@ -1,4 +1,5 @@
 import type { UpdateState } from '../shared/updates';
+import type { ShareAction, ShareState } from '../shared/share';
 
 export type NavView =
   | 'all'
@@ -9,6 +10,7 @@ export type NavView =
   | 'documents'
   | 'audio'
   | 'trash'
+  | 'share'
   | 'settings';
 
 export interface FileItem {
@@ -57,6 +59,7 @@ export interface AppConfig {
 declare global {
   interface Window {
     cloudspace: {
+      share: (action: ShareAction, id?: string) => Promise<ShareState>;
       startApp: () => Promise<boolean>;
       getUpdateState: () => Promise<UpdateState>;
       setBackgroundUpdates: (enabled: boolean) => Promise<string | null>;

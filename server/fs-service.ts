@@ -21,7 +21,7 @@ export function safeResolve(baseDir: string, relativePath: string): string {
 export function getCategory(ext: string): 'image' | 'video' | 'document' | 'audio' | 'other' {
   const e = ext.toLowerCase();
   if (['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.bmp'].includes(e)) return 'image';
-  if (['.mp4', '.webm', '.mov', '.mkv', '.avi'].includes(e)) return 'video';
+  if (['.mp4', '.webm', '.mov', '.mkv', '.avi', '.m4v', '.wmv', '.flv', '.mpg', '.mpeg', '.3gp', '.mts', '.m2ts'].includes(e)) return 'video';
   if (['.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac'].includes(e)) return 'audio';
   if (['.pdf', '.txt', '.md', '.json', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.csv'].includes(e)) return 'document';
   return 'other';

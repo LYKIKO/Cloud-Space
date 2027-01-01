@@ -1,5 +1,6 @@
 import express from 'express';
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -285,6 +286,32 @@ export function startLocalServer(opts: { storagePath: string; token: string }): 
     }
   });
 
+  // Only transcode when the native player fails. Never modify the stored file.
+  let converter: ReturnType<typeof spawn> | undefined;
+  app.get('/api/video', (req, res) => {
+    const file = fs.realpathSync(safeResolve(filesRoot, String(req.query.path || '')));
+    if (!file.startsWith(fs.realpathSync(filesRoot) + path.sep) ||
+        getCategory(path.extname(file)) !== 'video' || !fs.statSync(file).isFile()) {
+      res.sendStatus(400);
+      return;
+    }
+    const binary = path.join(process.resourcesPath, 'video', 'ffmpeg.exe');
+    converter?.kill();
+    const child = spawn(process.defaultApp ? path.resolve(__dirname, '../../node_modules/ffmpeg-static/ffmpeg.exe') : binary, [
+      '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file',
+      '-format_whitelist', 'mov,matroska,webm,avi,asf,flv,mpeg,mpegts',
+      '-i', file, '-map', '0:v:0', '-map', '0:a:0?', '-vf', 'scale=min(1280\\,iw):-2',
+      '-c:v', 'libvpx', '-pix_fmt', 'yuv420p', '-deadline', 'realtime', '-cpu-used', '6',
+      '-threads', '4', '-b:v', '2M', '-c:a', 'libopus', '-f', 'webm', 'pipe:1'
+    ], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    converter = child;
+    res.set({ 'Content-Type': 'video/webm', 'Cache-Control': 'no-store', 'Accept-Ranges': 'none' });
+    child.on('error', () => res.destroy());
+    child.on('close', () => { if (converter === child) converter = undefined; });
+    res.on('close', () => child.kill());
+    child.stdout.pipe(res);
+  });
+
   // Stream / download raw file
   app.get('/api/raw', (req, res) => {
     try {
@@ -298,7 +325,11 @@ export function startLocalServer(opts: { storagePath: string; token: string }): 
       if (req.query.download === '1') {
         return res.download(fullPath);
       }
-      res.sendFile(fullPath);
+      if (getCategory(path.extname(fullPath)) === 'video') {
+        res.set('Cache-Control', 'no-store');
+        if (/\.(mp4|m4v)$/i.test(fullPath)) res.type('video/mp4');
+      }
+      res.sendFile(fullPath, { acceptRanges: true });
     } catch (err: any) {
       res.status(404).json({ error: err.message });
     }

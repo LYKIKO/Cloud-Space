@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, FileText, Folder, Heart, Image, Music, Plus, Settings, Trash2, Video } from 'lucide-react';
+import { Clock, FileText, Folder, Heart, Image, Music, Plus, Settings, Share2, Trash2, Video } from 'lucide-react';
 import { NavView, StorageSummary } from '../types';
 import { formatBytes } from '../lib/api';
 
@@ -19,6 +19,7 @@ const NAV: Array<{ id: NavView; label: string; icon: React.FC<any> }> = [
   { id: 'videos', label: 'Videos', icon: Video },
   { id: 'documents', label: 'Documents', icon: FileText },
   { id: 'audio', label: 'Audio', icon: Music },
+  { id: 'share', label: 'Share', icon: Share2 },
   { id: 'trash', label: 'Trash', icon: Trash2 },
 ];
 
@@ -38,7 +39,7 @@ export const Sidebar: React.FC<Props> = ({ state, activeView, storage, onSelectV
         {!collapsed && <span>New</span>}
       </button>
 
-      <nav className="flex-1 space-y-1">
+      <nav className="flex-1 space-y-1 overflow-y-auto">
         {NAV.map((item) => {
           const Icon = item.icon;
           const active = activeView === item.id;

@@ -6,6 +6,11 @@ import { getDiskSpace } from '../server/storage';
 import { loadBootstrapConfig, saveBootstrapConfig } from './config';
 import { startLocalServer, stopLocalServer } from '../server/index';
 import { registerUpdates } from './updates';
+import { LocalShare } from './share';
+import type { ShareAction } from '../shared/share';
+
+const sharing = new LocalShare();
+app.on('before-quit', () => sharing.stop());
 
 let mainWindow: BrowserWindow | null = null;
 let apiPort = 0;
@@ -88,6 +93,7 @@ async function startApp(win: BrowserWindow): Promise<boolean> {
   if (x !== undefined && y !== undefined) win.setPosition(x, y);
   else win.center();
   openedApp = true;
+  if (cfg.installed && cfg.discoverable !== false) void sharing.start();
   return true;
 }
 
@@ -104,6 +110,28 @@ app.on('window-all-closed', async () => {
 });
 
 // IPC Handlers
+ipcMain.handle('share', async (event, action: ShareAction, id?: string) => {
+  if (!mainWindow || !openedApp || event.senderFrame !== mainWindow.webContents.mainFrame) throw Error('Invalid request');
+  const win = mainWindow;
+  const transfer = sharing.snapshot().transfer;
+  if (action === 'enable' || action === 'disable') {
+    saveBootstrapConfig({ discoverable: action === 'enable' });
+    if (action === 'enable') void sharing.start();
+    else sharing.stop();
+  } else if (action === 'send' && id) {
+    const choice = await dialog.showOpenDialog(win, { title: 'Choose a file to send',
+      defaultPath: path.join(loadBootstrapConfig().storagePath, 'Files'), properties: ['openFile'] });
+    if (!choice.canceled && choice.filePaths[0]) sharing.send(id, choice.filePaths[0]);
+  } else if (transfer?.incoming && transfer.status === 'waiting' && action === 'accept') {
+    const choice = await dialog.showSaveDialog(win, { title: 'Save received file under a new name',
+      defaultPath: path.join(app.getPath('downloads'), transfer.file) });
+    if (!choice.canceled && choice.filePath) sharing.answer(transfer, choice.filePath);
+  } else if (action === 'decline' && transfer) sharing.answer(transfer);
+  else if (action === 'cancel') sharing.cancel();
+  else if (action === 'dismiss') sharing.dismiss();
+  return sharing.snapshot();
+});
+
 ipcMain.on('window:control', (_e, action) => {
   if (!mainWindow) return;
   if (action === 'minimize') mainWindow.minimize();
@@ -159,6 +187,7 @@ ipcMain.handle('app:install', async (_e, storagePath: string) => {
   }
   await ensureServer(root);
   const updated = saveBootstrapConfig({ installed: true, storagePath: root });
+  if (updated.discoverable !== false) void sharing.start();
   return {
     ok: true,
     config: updated,
