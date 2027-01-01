@@ -1,0 +1,15 @@
+{
+  "version": "1.1.5",
+  "installer": {
+    "url": "CloudSpace-Setup-1.1.5.exe",
+    "size": 132178647,
+    "sha512": "0oYGaQcvliCpsJD1XnVxCRsnAXN5TnhiNa57ACD0hoLTUQmXsAhRRXVQ2J9l1SFFSnaMcYNO5Pecj/KZYwh8rQ==",
+    "signature": "bAumM+49JJkt3Kq9fhXbeAlzCoMJWGIctgl7ovxrM/p4UdSLjbfN9j5UuG/mZKAVbWXMeaR4P7zN2QIi1WF/AA=="
+  },
+  "portable": {
+    "url": "CloudSpace-Portable-1.1.5.exe",
+    "size": 119677727,
+    "sha512": "mP9Yu9hl5GnI6pHQiAdgpgbaf0nFJ9A0jpDMsUHTYL6wjXwKrBeTXekvPytZM92OQcy7grat9ERpFq4rOa4utQ==",
+    "signature": "XkHTyGje9xZIr88P79iEFuvGDHyrdGwaRDmSRq8XHIQh8MBSgHIG8MCgKXlrbgJGs3GcnBuJvecl2g28DudZBQ=="
+  }
+}

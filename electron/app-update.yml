@@ -1,0 +1,2 @@
+# Provider configuration lives in the main process.
+updaterCacheDirName: cloudspace-updater

@@ -1,0 +1,45 @@
+{
+  "appId": "com.cloudspace.desktop",
+  "productName": "CloudSpace",
+  "npmRebuild": false,
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-electron/**/*",
+    "electron/update-public.pem",
+    "package.json",
+    "!node_modules/better-sqlite3/{deps,src}/**/*",
+    "!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)"
+  ],
+  "extraResources": [
+    { "from": "electron/app-update.yml", "to": "app-update.yml" }
+  ],
+  "asarUnpack": [
+    "node_modules/better-sqlite3/prebuilds/*.node",
+    "node_modules/@img/sharp-win32-x64/**/*"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "artifactName": "${productName}-Setup-${version}.${ext}"
+  },
+  "portable": {
+    "artifactName": "${productName}-Portable-${version}.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true
+  }
+}
